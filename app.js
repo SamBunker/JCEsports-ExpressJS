@@ -1,7 +1,7 @@
 const express = require('express');
 var app = express();
 var handlebars = require('express-handlebars').create({defaultLayout: 'main'});
-const { getStudents, getStudentById, addOrUpdateStudent, deleteStudent, checkIfEmail, addOrUpdateRegistration, getUsers, deleteUserFromDB, getCalendar, deleteEvent, addOrUpdateCalendarEvent } = require('./dynamo');
+const { getStudents, getStudentById, addOrUpdateStudent, deleteStudent, checkIfEmail, addOrUpdateRegistration, getUsers, deleteUserFromDB, getCalendar, deleteEvent, addOrUpdateCalendarEvent, getEvents } = require('./dynamo');
 const calendarService = require('./services/calendar-service');
 const inviteService = require('./services/invite-service');
 const bcrypt = require('bcrypt');
@@ -481,7 +481,30 @@ app.get('/about', renderTemplate);
 app.get('/register', renderTemplate);
 app.get('/login', renderTemplate);
 app.get('/history', renderTemplate);
-app.get('/teamschedule', renderTemplate);
+app.get('/teamschedule', async (req, res) => {
+    try {
+        const template = req.path.slice(1);
+        const isLoggedIn = req.session.user ? true : false;
+        
+        // Get events from the new events table
+        const events = await getEvents();
+        
+        console.log(`Team schedule loaded with ${events?.length || 0} events`);
+        
+        res.render(template, { 
+            isLoggedIn,
+            events: events || []
+        });
+    } catch (error) {
+        console.error('Error loading team schedule:', error);
+        const template = req.path.slice(1);
+        const isLoggedIn = req.session.user ? true : false;
+        res.render(template, { 
+            isLoggedIn,
+            events: []
+        });
+    }
+});
 app.get('/awards', renderTemplate);
 
 app.get('/logout', isUserValid, async (req, res) => {
